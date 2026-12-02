@@ -45,7 +45,7 @@ doc/
 
 目录编号 r01 标识一项用户需求；目录内部的 R01、S01、T01 分别标识可验收子项、场景和任务。跨需求引用写完整限定名，如 `req-r01-profile-git-user/R01`。DSL 的 `feature` 字段与工具的 `--feature` 参数填写完整需求目录名，不带 `doc/` 前缀，不增加目录层级。用户明确指定的文档路径优先；当前 CLI 固定读取 `<projectRoot>/doc/<feature>/`，遇到其他布局须明确工具适配方式，不能擅自移动文件或伪造项目根。
 
-两种布局使用同一份 [TRD 正文模板](../../trd-writer/templates/technical.md)。TRD 按[数据结构设计要求](../../trd-writer/SKILL.md#data-structure-design)说明内部类型、读写语义与表列映射，API、协议类型、各层方法和 PO 字段引用 [api-first 的声明](../../api-first/SKILL.md#layer-contracts)。
+两种布局使用同一份 [TRD 正文模板](../../trd-writer/templates/technical.md)。涉及接口时，在需求目录交付 [api-first.md 接口说明](../../api-first/SKILL.md#api-first-document)，由 TRD 第 6.3 节逐项链接。TRD 按[数据结构设计要求](../../trd-writer/SKILL.md#data-structure-design)说明内部类型、读写语义与表列映射，API、协议类型、各层方法和 PO 字段引用 [api-first 的声明](../../api-first/SKILL.md#layer-contracts)。
 
 ### lite：两份设计与计划源
 

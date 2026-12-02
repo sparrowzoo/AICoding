@@ -1,6 +1,6 @@
 ---
 name: develop-work-flow
-description: 协调研发阶段与交付。召回关键词：走完整开发流程、按标准研发流程推进需求、开发到了哪一步、阶段交接、把工作交给下一阶段。组织 PRD、TRD 与实施计划、编码和独立验收，展示各阶段结果并确认下一步范围。
+description: 协调研发阶段与交付。适用于单独输入 review、review 后接对象名、明确要求代码审查、文档评审或复审，也适用于走完整开发流程、按标准研发流程推进需求、询问开发到了哪一步、阶段交接或把工作交给下一阶段。
 ---
 
 # 研发工作流
@@ -43,8 +43,14 @@ description: 协调研发阶段与交付。召回关键词：走完整开发流�
 <a id="doc-review-parallel"></a>
 ## 执行与审查分工
 
-用户要求 review、评审或复审文档时，工作流直接交给 [doc-reviewer](../../agents/doc-reviewer/AGENT.md#doc-review-report)，一并传入本轮审查对象和已约定的[评分口径](../../agents/doc-reviewer/references/review.md#scoring-rubric)。例如，“只关注 PRD、TRD、Workflow”只缩小审查对象，主审交付前仍按原评分项逐行核对。
+<a id="independent-review"></a>
+### `review` 固定触发独立评审
 
-短任务由主代理完成。可以独立推进、分工收益明确时，按模块或审查维度并行，并指定一人归并任务计划、状态与证据。多名审查者使用同一版本和范围，覆盖跨文档关系，主审汇总去重；缺少独立审查时如实注明自审。文档审查交给 [doc-reviewer](../../agents/doc-reviewer/AGENT.md)，代码审查交给 [code-reviewer](../../agents/code-reviewer/AGENT.md)。只读审查的结果交付给用户，由获准的编写者实施修订。
+1. 用户单独输入 `review`（不区分大小写）、输入 `review <对象>`，或明确要求审查、评审、复审时，进入只读独立评审。优先使用用户指定的对象。没有指定时，沿用当前会话最近明确交付并待审的对象。无可承接的对象时，取当前仓库的未提交改动。仍无可审对象时，询问用户要审什么。
+2. 文档交给 [doc-reviewer](../../agents/doc-reviewer/AGENT.md#doc-review-report)，代码交给 [code-reviewer](../../agents/code-reviewer/AGENT.md)。两者都在范围内时分别调用。给子代理提供目标路径、当前版本或差异、用户限定的范围和验证证据，文档评审另附[评分口径](../../agents/doc-reviewer/references/review.md#scoring-rubric)。例如 `review TRD` 审整份 TRD 及必要引用。委派整稿评审时附上适用的正式模板，要求独立评审者回传[格式核对结果](../../agents/doc-reviewer/references/document-quality.md#template-structure)；只有用户明确限定范围时才按局部评审交付，本轮改动是整稿评审的重点。用户明确只审格式或某项业务时，按其指定范围委派并报告。
+3. 主代理必须实际启动对应的独立子代理并等待结果。如果工具支持选择已安装角色，直接选择该角色。如果工具只支持通用子代理，明确要求其读取并执行对应的 `AGENT.md`。启动失败或子代理能力不可用时，说明具体阻塞。主代理可准备材料、核对证据并汇总，不用自查替代独立评审。
+4. 明确的 `review` 即使只涉及单文件或短任务，也按本节执行。报告注明实际调用的评审角色、审查范围、发现、证据及未验证项。后续修订按用户另外批准的范围实施。
+
+其余短任务由主代理完成。可以独立推进且分工收益明确时，按模块或审查维度并行，指定一人归并任务计划、状态和证据。多名审查者使用同一版本和范围，主代理汇总并去重。
 
 校验计划、生成任务状态表时，按[trd-writer 的计划工具用法](../trd-writer/references/planning.md#script-entry)执行。

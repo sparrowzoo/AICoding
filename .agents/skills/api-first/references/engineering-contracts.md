@@ -13,6 +13,14 @@ api-first 据此定义接口。TRD 引用接口说明方案，CODER 依据定义
 | 接口隔离 | 按调用者和职责区分 HTTP 输入与结果、消息、连接资源、业务上下文和持久化对象。服务端已知的身份、固定目标或配置由服务端取得。没有输入的业务动作直接使用无参方法。 |
 | 依赖倒置 | 明确模块编译依赖、运行时调用与装配。使用 Sparrow 整洁架构时，domain 依赖自有业务接口，Repository 实现依赖 dao-api，启动层装配实现。domain 不引入 PO、DAO 或框架执行类型。 |
 
+<a id="one-request-per-use-case"></a>
+### 按调用场景定义请求
+
+- 先写明调用方、触发时机、必需输入和预期结果。一种操作使用一个职责明确的入口与请求类型。用途相同的现有声明直接复用。
+- 不同操作导致字段互斥时，分别定义请求，避免用 `mode` 切换同一对象的必填字段和返回结果。例如分页搜索使用关键词和页码，回显已选项使用项编码列表，各有独立入口。每个入口的注释说明何时调用、参数为什么需要、成功返回什么。
+- 选项组等公共数据使用普通对象、列表和 Map 表达。批量接口可以一次读取同一场景需要的多个组选项，每组只传它用到的条件。平台差异由对应处理方承担，跨平台共用的错误按业务含义命名。
+- 改造已有入口时，以真实调用链为准清点请求类型和路由。获准切换后，同批更新调用方并移除被替换的入口、请求类型和重复声明。交付前核对每个场景调用的实际入口。
+
 <a id="interfaces"></a>
 ## 接口与数据结构
 
@@ -42,7 +50,7 @@ api-first 据此定义接口。TRD 引用接口说明方案，CODER 依据定义
 <a id="sparrow-controller"></a>
 ## Sparrow 与 Spring MVC 的 HTTP 边界
 
-- 使用 Spring MVC 的项目用具体 Controller 类、真实请求映射与绑定注解定义入口，用 OpenAPI 说明动作、参数、Schema、结果和错误。字段在 Schema 中定义一次。Controller 负责格式、必填和对象组装，业务服务负责业务约束。已有 ControllerAdvice 统一封装时，方法直接返回约定的业务值，由 Advice 处理线上响应和异常。沿用既有 Advice，协议和 domain 不引入 HTTP/Servlet 执行类型。
-- 使用 Sparrow Passport 和过滤器的项目，业务用例从 `SessionContext.getLoginUser()` 和 `getClientInfo()` 读取可信身份与 ClientInformation。Controller 不重新解析 token、请求头或散传身份参数，也不另造认证包装；异步任务使用在请求线程取得的可信信息。已有对象缺少必要信息时先确认来源和团队责任。
+- 使用 Spring MVC 的项目用具体 Controller 类、真实请求映射与绑定注解定义入口，用 OpenAPI 说明动作、参数、Schema、结果和错误。字段在 Schema 中定义一次。Controller 负责格式、必填和对象组装，业务服务负责业务约束。由 ControllerAdvice 统一封装响应时，api-first 阶段即把 Controller 的方法返回类型定为业务 DTO、列表或标量等实际类型。Controller 禁止声明或手动返回 `Result`、`Result<T>`，业务异常交给 Advice 映射。核对接口文档时，Java 签名对照 Controller 声明，HTTP 响应结构和错误示例对照该入口实际使用的 Advice。沿用既有 Advice，协议和 domain 不引入 HTTP/Servlet 执行类型。
+- 使用 Sparrow Passport 和过滤器的项目，业务用例从 `SessionContext.getLoginUser()` 和 `getClientInfo()` 读取可信身份与 ClientInformation。对 Passport 已保证登录的接口，身份来源写为 `SessionContext.getLoginUser()`。认证配置（含模拟登录开关）由 Passport 处理，接口和业务方法直接使用已绑定的用户。需要数值租户 ID 时，按 [common 库复用规则](../../coder/SKILL.md#common-reuse)直接使用 `loginUser.getLongTenantId()` 返回的 `Long`。Controller 不重新解析 token、请求头或散传身份参数，也不另造认证包装；异步任务使用在请求线程取得的可信信息。已有对象缺少必要信息时先确认来源和团队责任。
 - 路径中的业务 ID 可与绑定后的请求体组装，核对路径与请求体是否冲突。按既有请求绑定约定接收相应 Param 或 Query，不重复解析 JSON。设计阶段列明受影响的前端、服务与测试，核对调用约定和身份来源。进入获批的实施批次后，由编码者同步调用方并验证统一响应和错误处理。
 - 使用 Sparrow 的业务断言、错误枚举和统一异常处理时，核对实际版本的条件方向、模块分类及错误码规则。对约定的 `Asserts.isTrue(condition, errorSupport)`，条件为 true 时抛 `BusinessException`，由既有 Advice 映射。错误枚举实现项目的 ErrorSupport，末尾两位按自然顺序，HTTP 状态和业务码分别维护。

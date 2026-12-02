@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const cli = fileURLToPath(new URL('./plan.mjs', import.meta.url));
-const installer = fileURLToPath(new URL('./install.mjs', import.meta.url));
+const installer = fileURLToPath(new URL('../../../../install.mjs', import.meta.url));
 const yaml = `schema: 1
 feature: cart-total
 iteration: basket-1
@@ -267,7 +267,7 @@ test('lite preserves completion evidence and source/output path protection', t =
   assert.equal(fs.existsSync(outside), false);
 });
 
-test('one command installs a fresh user and upgrades an existing skill link', t => {
+test('one command copies skills and agents and upgrades existing installations', t => {
   const f = liteFixture(t);
   f.edit('plan.yaml', s => s.replace('iteration: basket-1', 'iteration: basket-1\nunderstanding: 计算并展示购物车金额。')
     .replace('    requirements: [R01]', '    handoff: 计算金额交给展示任务。\n    requirements: [R01]')
@@ -275,8 +275,13 @@ test('one command installs a fresh user and upgrades an existing skill link', t 
     .replace(/(  - id: T02[\s\S]*?)(  - id: T01[\s\S]*)/, '$2$1'));
 
   const skillSource = path.resolve(path.dirname(cli), '..');
-  for (const existingLink of [false, true]) {
-    const home = path.join(f.root, existingLink ? 'existing user' : 'fresh user');
+  const sourceSkills = path.dirname(skillSource);
+  const sourceAgents = path.join(sourceSkills, '..', 'agents');
+  const skillNames = fs.readdirSync(sourceSkills)
+    .filter(name => fs.existsSync(path.join(sourceSkills, name, 'SKILL.md')));
+  for (const installation of ['fresh user', 'existing link', 'legacy installer']) {
+    const existingInstall = installation !== 'fresh user';
+    const home = path.join(f.root, installation);
     const codex = path.join(home, '.codex');
     const skills = path.join(codex, 'skills');
     const installed = path.join(skills, 'trd-writer');
@@ -291,23 +296,44 @@ test('one command installs a fresh user and upgrades an existing skill link', t 
     delete env.AI_CODING_WORKFLOW_DEPS;
 
     fs.mkdirSync(skills, { recursive: true });
-    if (existingLink) {
-      fs.symlinkSync(skillSource, installed);
+    fs.mkdirSync(path.join(skills, 'third-party'));
+    fs.writeFileSync(path.join(skills, 'third-party', 'SKILL.md'), 'keep');
+    if (existingInstall) {
+      if (installation === 'existing link') {
+        fs.symlinkSync(skillSource, installed);
+      } else {
+        fs.mkdirSync(installed);
+        fs.writeFileSync(path.join(installed, 'SKILL.md'), '<!-- AICoding 安装脚本生成 -->');
+        fs.symlinkSync(path.join(skillSource, 'SKILL.md'), path.join(installed, 'source.md'));
+      }
+      fs.symlinkSync(path.join(sourceSkills, 'coder'), path.join(skills, 'coder'));
       fs.mkdirSync(legacyDependencies, { recursive: true });
       fs.writeFileSync(path.join(legacyDependencies, 'old-install'), 'keep until verified');
     }
 
     ok(spawnSync(process.execPath, [installer], { encoding: 'utf8', env }));
-    assert.equal(fs.lstatSync(installed).isDirectory(), true);
-    const entry = path.join(installed, 'SKILL.md');
-    assert.equal(fs.lstatSync(entry).isFile(), true);
-    assert.match(fs.readFileSync(entry, 'utf8'), /^---\nname: trd-writer\n[\s\S]*\]\(source\.md\)/);
-    assert.equal(fs.realpathSync(path.join(installed, 'source.md')), fs.realpathSync(path.join(skillSource, 'SKILL.md')));
-    assert.equal(fs.existsSync(path.join(installed, 'source', 'SKILL.md')), false);
-    assert.ok(fs.existsSync(path.join(skills, 'develop-work-flow', 'SKILL.md')));
-    assert.equal(fs.existsSync(path.join(legacyDependencies, 'old-install')), existingLink);
+    const agents = path.join(codex, 'agents');
+    for (const name of skillNames) {
+      const installedSkill = path.join(skills, name);
+      assert.ok(fs.lstatSync(installedSkill).isDirectory(), name);
+      assert.deepEqual(fs.readFileSync(path.join(installedSkill, 'SKILL.md')), fs.readFileSync(path.join(sourceSkills, name, 'SKILL.md')));
+      assert.ok(fs.readdirSync(installedSkill, { recursive: true, withFileTypes: true })
+        .every(entry => !entry.isSymbolicLink()), `${name} contains a symlink`);
+    }
+    for (const name of ['code-reviewer', 'doc-reviewer']) {
+      const rule = path.join(agents, name, 'AGENT.md');
+      const config = path.join(agents, `${name}.toml`);
+      assert.ok(fs.lstatSync(rule).isFile());
+      assert.ok(fs.lstatSync(config).isFile());
+      assert.deepEqual(fs.readFileSync(rule), fs.readFileSync(path.join(sourceAgents, name, 'AGENT.md')));
+      const content = fs.readFileSync(config, 'utf8');
+      assert.ok(content.includes(rule));
+      assert.ok(!content.includes(sourceAgents));
+    }
+    assert.equal(fs.readFileSync(path.join(skills, 'third-party', 'SKILL.md'), 'utf8'), 'keep');
+    assert.equal(fs.existsSync(path.join(legacyDependencies, 'old-install')), existingInstall);
 
-    if (existingLink) {
+    if (existingInstall) {
       const installedInstaller = path.join(installed, 'scripts', 'install.mjs');
       ok(spawnSync(process.execPath, [installedInstaller], { encoding: 'utf8', env }));
     }
@@ -317,6 +343,37 @@ test('one command installs a fresh user and upgrades an existing skill link', t 
     }
     ok(spawnSync(process.execPath, [cli, 'validate', '--project', f.root, '--feature', 'cart-total'], { encoding: 'utf8', env }));
   }
+});
+
+test('installer keeps the previous installation when a name conflicts or dependencies fail', t => {
+  const { root } = fixture(t);
+  const codex = path.join(root, '.codex');
+  const skills = path.join(codex, 'skills');
+  const sourceSkills = path.resolve(path.dirname(cli), '../..');
+  const previousCoder = path.join(skills, 'coder');
+  const conflictingSkill = path.join(skills, 'write-doc');
+  fs.mkdirSync(conflictingSkill, { recursive: true });
+  fs.writeFileSync(path.join(conflictingSkill, 'SKILL.md'), 'custom skill');
+  fs.symlinkSync(path.join(sourceSkills, 'coder'), previousCoder);
+  const run = () => spawnSync(process.execPath, [installer], {
+    encoding: 'utf8',
+    env: { ...process.env, CODEX_HOME: codex, npm_config_cache: path.join(root, 'empty-cache'), npm_config_offline: 'true' },
+  });
+
+  const conflict = run();
+  assert.notEqual(conflict.status, 0);
+  assert.match(conflict.stderr, /已有其他安装[^\n]*write-doc/);
+  assert.equal(fs.readFileSync(path.join(conflictingSkill, 'SKILL.md'), 'utf8'), 'custom skill');
+  assert.ok(fs.lstatSync(previousCoder).isSymbolicLink());
+  assert.deepEqual(fs.readdirSync(skills).sort(), ['coder', 'write-doc']);
+
+  fs.rmSync(conflictingSkill, { recursive: true });
+  const missingDependencies = run();
+  assert.notEqual(missingDependencies.status, 0);
+  assert.match(missingDependencies.stderr, /计划工具的依赖安装失败/);
+  assert.ok(fs.lstatSync(previousCoder).isSymbolicLink());
+  assert.deepEqual(fs.readdirSync(skills), ['coder']);
+  assert.deepEqual(fs.readdirSync(codex).sort(), ['agents', 'skills']);
 });
 
 test('help points to README installation instructions without loading dependencies', () => {

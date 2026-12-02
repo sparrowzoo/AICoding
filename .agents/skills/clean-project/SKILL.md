@@ -1,6 +1,6 @@
 ---
 name: clean-project
-description: Use when you need to clean the project — remove all files except .claude/, .agents/, .gitignore and .git/. Triggered by "清空项目", "清理项目", "clean project".
+description: 仅在用户明确要清空项目根目录时使用。召回关键词：清空项目、清理项目、清空项目目录、clean project。列出待删除项供确认，保留 .claude/、.agents/、.gitignore 和 .git/。仅清缓存或构建产物时不触发。
 ---
 
 # 清空项目

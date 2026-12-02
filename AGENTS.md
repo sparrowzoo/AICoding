@@ -19,3 +19,9 @@
 - 测试设计逐维考虑 RIGHT-BICEP，按适用性实施，并保留真实 RED/GREEN 与验收证据；详细规则以[测试设计](.agents/skills/e2e-validator/references/verification.md#right-bicep)为准。
 - AI 从需求意图识别简单或复杂，从当前代码分析新需求或老需求，不按需求名称分类。文档深度不能豁免阶段交接授权；各环节产出后先报告结论并获得进入下一环节的明确授权，极简无歧义例外、复杂方案评估及环境成组授权统一遵循[阶段与环境授权](.agents/skills/develop-work-flow/references/authorization.md)。历史逻辑的具体代码设计要求另见[存量变更确认](.agents/skills/trd-writer/references/design-decisions.md#existing-confirmation)；新功能同样需要取得用户对实施范围的确认。
 - 维护工作流本身不意味着授权实施业务项目；业务执行以对应项目的具体授权范围为准。
+
+## 更新 skill 必须回源、安装并验证（全局规则）
+
+1. 修改前先定位该 skill 的权威源码。AICoding 自有 skill 在源仓库的 `.agents/skills/<名称>/`，配套审查代理在 `.agents/agents/<名称>/`；可通过安装包的 `.aicoding-source` 或软链接的真实路径核实来源。所有修改都写回源码，包括 `SKILL.md`、引用文件、模板和脚本。
+2. 源码修改并检查后，使用该项目的安装命令重新安装到当前 Codex 实际使用的用户目录。AICoding 在源仓库根目录运行 `node install.mjs`，默认安装到 `~/.codex/skills/` 和 `~/.codex/agents/`；设置了 `CODEX_HOME` 时核对对应目录。
+3. 安装后从用户目录打开实际入口，核对来源标记，逐项比对本次改动的文件，并验证改动项：规则和模板核对加载内容，脚本运行对应检查。涉及发现或缓存时，在新会话确认实际加载的版本。安装失败、内容不一致或仍加载旧版时，修正后重新安装并复验。交付时列出源码位置、安装位置和验证结果；验证通过才算完成。

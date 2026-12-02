@@ -1,6 +1,6 @@
 ---
 name: write-doc
-description: 仅用于 sparrow-js 项目；用户明确调用 write-doc 时，按技能内模板编写或改写静态 HTML，并维护主站文档目录及中英文条目。
+description: 仅用于 sparrow-js 项目，须用户明确点名 write-doc。召回关键词：用 write-doc 写主站文档文章、按主站模板改写已有文章、更新静态 HTML 文档页。同步文档目录和中英文标题、摘要。
 ---
 
 # 写文档 write-doc

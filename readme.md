@@ -7,13 +7,13 @@ AI Coding 是一套供团队与 AI 协作开发的 skills。你可以用它从�
 <a id="onboarding"></a>
 ## 接入业务项目
 
-**1. 安装核心 skills。** 准备好 Node.js 22+ 和 npm，在 AICoding 仓库根目录运行下面的命令。它会在 Codex 的用户级 skills 目录装好六个核心 skill，并按锁文件安装计划工具的依赖。首次安装和升级使用同一条命令。
+**1. 安装 AICoding。** 准备好 Node.js 22+ 和 npm，在 AICoding 仓库根目录运行下面的命令。它会扫描 `.agents/skills/` 中的全部 skills，连同审查代理和配套文件一起复制到 Codex 的用户级目录。首次安装和升级使用同一条命令。
 
 ```bash
-node .agents/skills/trd-writer/scripts/install.mjs
+node install.mjs
 ```
 
-首次安装会从 npm 下载依赖。依赖随 `trd-writer` 安装，本机多个项目可以共用。使用其他工具时，通过 `--skills-dir` 指定该工具的用户级 skills 目录。
+默认目录是 `~/.codex/skills/` 和 `~/.codex/agents/`。设置 `CODEX_HOME` 时使用该目录，也可用 `--skills-dir` 指定用户级 skills 目录。安装程序会按锁文件安装 `trd-writer` 的依赖。安装完成后可以在其他项目直接使用。源仓库更新后，重新运行命令同步本机副本。
 
 **2. 在目标业务项目开新会话。** 确认 Codex 找得到 `develop-work-flow`，直接说清要做的事和本轮范围。
 
@@ -83,7 +83,7 @@ node .agents/skills/trd-writer/scripts/install.mjs
 
 `.agents/` 是自有 skills、审查代理、模板和脚本的唯一源码。修改规则时，从负责该项工作的 skill 或审查代理入手，核对它的模板和调用方。通过软链接使用时，从 skill 的真实路径定位配套文件。第三方 skills，例如分轮确认用的 `grilling`，安装在工具的用户级 skills 目录。
 
-安装核心 skills 后，在 AICoding 仓库根目录运行计划工具测试。
+安装 AICoding 后，在 AICoding 仓库根目录运行计划工具测试。
 
 ```sh
 node --test .agents/skills/trd-writer/scripts/plan.test.mjs

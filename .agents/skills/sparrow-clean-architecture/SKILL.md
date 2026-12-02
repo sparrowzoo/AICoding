@@ -1,6 +1,6 @@
 ---
 name: sparrow-clean-architecture
-description: Use when a user wants to copy, generate, or update reusable AGENTS.md architecture rules for a Sparrow-style Java/Maven Clean Architecture project, including 复用整洁架构规范 or 新项目架构约束. Not for ordinary feature implementation or unrelated architectures.
+description: 为 Sparrow 风格的 Java/Maven 项目提供或合并整洁架构规范。召回关键词：给新项目加架构约束、生成 Clean Architecture 规则模板、把分层规则合并到 AGENTS.md、更新项目的整洁架构规范。复用模板并保留目标项目已有约定。
 ---
 
 # 复用整洁架构规范

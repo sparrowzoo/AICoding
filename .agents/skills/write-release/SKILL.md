@@ -1,6 +1,6 @@
 ---
 name: write-release
-description: 仅用于 sparrow-js 项目；用户要求写发版说明、发版日志、版本发布记录或 changelog 时使用。触发词：发版、发版说明、发版日志、版本发布、release notes、release log、changelog。
+description: 仅用于 sparrow-js 项目，用户点名 write-release 或明确要求撰写发版记录时使用。召回关键词：写发版说明、按 Git 提交整理发布日志、更新版本发布记录、release notes、release log、changelog。生成发版说明页，同步发版索引和首页页脚入口。
 ---
 
 # 写发版说明 write-release

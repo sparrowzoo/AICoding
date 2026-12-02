@@ -1,6 +1,6 @@
 ---
 name: write-blog
-description: 仅用于 sparrowzoo 项目；用户明确调用 write-blog、或要求在 sparrowzoo 写博客文章时，生成 content/<slug>.json（ArticleContent 契约），由后端 Thymeleaf 渲染。与 write-doc（sparrow-js 静态 HTML）职责分离。
+description: 仅用于 sparrowzoo 项目，用户点名 write-blog 或明确要求撰写、修改该站博客时使用。召回关键词：写博客、写技术博文、改写已有博客、更新博客文章。按 ArticleContent 格式生成或修改 content 目录中的文章 JSON，供 Thymeleaf 渲染。
 ---
 
 # 写博客 write-blog

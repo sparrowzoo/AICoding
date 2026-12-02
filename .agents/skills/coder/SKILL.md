@@ -10,11 +10,30 @@ description: 主代理和子代理在写代码、改代码前必须使用本 ski
 <a id="implementation-scope"></a>
 ## 按设计实施，发现问题先报告
 
+项目自有 Java 的日期、时间字段及其方法参数和返回值统一使用装箱类型 `Long`，值为自 Unix 纪元起的 UTC 毫秒数。PO、DAO、领域对象及接口协议使用相同单位，数据库以 `BIGINT` 存储；允许为空的时间用 `null`。接口文档和列注释注明毫秒。对接外部固定格式时，在接入或输出边界完成转换。
+
 以用户本轮明确同意的任务、现行设计和接口定义为依据，沿用项目现有的框架、模块分工和业务处理顺序。可以自行决定已定行为的局部实现，例如用哪个私有函数复用同一段计算。
 
 只实现本轮设计或用户指令已经确定的业务逻辑。新增、删除或更改业务接口、请求或响应字段、数据模型及其含义，调整框架、模块职责或业务流程，都要有对应的明确依据。例如，设计只要求订单列表按状态筛选，未经确认就不能增加“缺省只看已支付”、在响应中加统计字段，或把查询改走新的消息链路。
 
 发现原设计不合理、有遗漏、与现有代码冲突，或必须改变上述内容才能继续时，**先暂停受影响部分，直接向用户报告，等用户明确确认改法和范围后再动手**。说清在哪个文件或调用场景发现了什么、按原设计会发生什么、涉及哪些调用方或数据，以及建议怎么改。建议的行为也不要先写进声明、实现或测试。产品行为由 PRD 承接，方案与框架调整由 TRD 承接，接口与协议由 api-first 承接。其他已获准且不依赖该决定的工作可以继续。
+
+<a id="common-reuse"></a>
+## 优先复用 common 库
+
+实现功能时，先查项目当前依赖的 common 库、公共协议类型和已有调用方式。common 库是可信的公共实现。已有方法覆盖需求时直接调用，按其约定使用返回值、校验结果和异常。业务代码不得重复实现同一逻辑，也不得自行加严校验、添加兜底、改写异常或扩展公共方法的行为。确有缺口时，指出现有方法缺少什么，仅实现需求已明确且获准的部分。审查新增工具方法或包装层时，同样检查能否直接复用 common。
+
+例如，认证入口已取得登录用户，且业务约定租户 ID 可用 `Long` 表示时，直接调用 `loginUser.getLongTenantId()`。该方法只做类型转换，无需先校验格式或将转换失败包装成业务异常。使用字符串租户 ID 的业务直接读取 `loginUser.getTenantId()`。在 Passport 已保证登录的入口，业务代码直接用 `SessionContext.getLoginUser()` 读取当前用户。模拟登录配置由 Passport 的认证过滤器处理，业务层不要为判断登录而注入 `Environment`、读取 `lingcheuk.authc.mock-login-user`，或另写 `requireLoginUser(environment)` 重复认证。业务用例继续检查当前用户对目标租户、资源和操作的权限。
+
+Java 业务校验统一使用项目公共库的 `Assert.isTrue` 抛出业务异常。先核对实际类名、重载和触发条件。例如，LingCheuk 的实现是 `com.lingcheuk.exception.Asserts.isTrue`，失败条件为 `true` 时抛出 `BusinessException`。原先用 `if` 判断后直接抛异常的地方，把失败条件直接传给断言，如 `Asserts.isTrue(tagSaveParam == null || tagSaveParam.sourceType() == null, BasicError.INVALID_INPUT);`。保留判空和短路求值顺序、原错误码及错误参数，确保正常输入仍能继续执行。
+
+魔法变量统一在项目约定的常量定义处管理。遇到业务上限、状态值、协议标记或分隔符，先查已有定义；含义和单位一致时直接引用，缺少时在对应定义处按用途命名，再由业务代码引用。不要在调用处硬编码或另建局部常量。例如，LingCheuk 的公共符号定义在 `com.lingcheuk.protocol.constant.magic.Symbol`，逗号分隔符用 `Symbol.COMMA`。业务上限按约束对象和单位命名，即使取值相同，可独立调整的上限也各自定义。
+
+<a id="database-queries"></a>
+## 数据库查询
+
+- 禁止使用 JOIN，包括同一张表起两个别名的自连接。需要关联数据时，先查主表，收集并去重关联键，再按键批量查询、在应用层组装。确实必须使用 JOIN 时，先向用户说明涉及的查询、单表方案无法满足的原因和影响，得到用户对本次例外的明确同意后才可使用。
+- 每次查询一次取齐本次操作需要的字段，复用已经查到或新增时返回的 ID、文本等值。例如保存标签时，查询命中就沿用返回的 ID 和规范文本；新增成功就沿用生成的 ID 和已确定的规范文本。处理一组记录时，按需批量查询缺少的数据，避免重复读取同一条记录或在循环中逐条查库。并发冲突需要重新读取时，核实并读取最终生效的值。
 
 ## 开始条件与规则入口
 
@@ -24,7 +43,7 @@ description: 主代理和子代理在写代码、改代码前必须使用本 ski
 | --- | --- |
 | 公共接口、跨模块调用和消息 | 核对沿用的接口和协议源码。新增或变更时，读取 [api-first](../api-first/SKILL.md) 交付的定义及影响，对照实际调用方实现 |
 | 项目自有 Java 业务方法，包括模块内部方法 | [方法参数](#java-method-parameters) |
-| Java 声明或协议源码 | [类型与 import](references/java-type-imports.md#java-type-imports)、[对象命名](references/java-object-naming.md#java-object-naming)、[协议分包](../api-first/references/java-protocol-layout.md#protocol-package-layout) |
+| Java 声明或协议源码 | [类型与 import](references/java-type-imports.md#java-type-imports)、[对象命名](references/java-object-naming.md#java-object-naming)（声明类型仅首字母小写，例如 `CampaignDAO campaignDAO`）、[协议分包](../api-first/references/java-protocol-layout.md#protocol-package-layout) |
 | Spring MVC 或 Sparrow HTTP 接入 | [Controller、认证及统一响应](../api-first/references/engineering-contracts.md#sparrow-controller) |
 | 框架复用、失败重试、异步身份、连接和历史状态 | [实现与审查规则](references/implementation-boundaries.md) |
 | Java 实体、DAO、保存、分页及对象转换 | [Java 持久化约定](references/java-persistence.md)，按实际改动读取相应章节 |
@@ -32,17 +51,22 @@ description: 主代理和子代理在写代码、改代码前必须使用本 ski
 单独进行代码 review 时从本页的[代码审查](#code-review)进入。用户选择不走正式计划的已授权简单修改，按实际改动读取上述规则、核实影响、执行验证并交付事实；复杂新功能或存量变更仍需先评估具体方案与实施范围。新建或切换分支适用[分支规则](../develop-work-flow/references/authorization.md#requirement-branch)。
 
 <a id="interface-code"></a>
-## 设计阶段只写声明
+## 接口源码按获准范围交付
 
 收到声明任务时，核对委派方、已定定义、目标文件和本轮授权。API 方法及配套协议类型按 [api-first 的写入分工](../api-first/SKILL.md#declaration-owner)办理。Controller、Repository、DAO 方法及 PO 字段按 [api-first 确定的声明](../api-first/SKILL.md#layer-contracts)和本 skill 的编码规范编写。用 [TRD 的数据设计](../trd-writer/SKILL.md#data-structure-design)核对读写行为、内部结构和表列映射。现有声明能满足目标时直接引用。
 
-按[接口设计交付规则](../api-first/SKILL.md#design-source-delivery)选择交付方式。获准的兼容声明可写入对应文件。需要同步迁移调用方时，先按实际源码交付可审阅的差异，待迁移批次获准再一起落地。已有 Controller 保留原有方法体和行为。只有新增方法且框架要求方法体时才使用明确的未实现占位。将文件或差异、验证结果及未决项交还委派方，发现定义问题按[设计变更边界](#implementation-scope)处理。
+按[接口源码交付规则](../api-first/SKILL.md#design-source-delivery)选择交付方式。仅获准声明时，按规则写入目标文件或交付可应用的源码差异，保留现有方法体和行为。只有新增方法且框架要求方法体时才使用明确的未实现占位。
 
-此时业务实现任务仍待计划获批。方法中的业务逻辑、DAO 查询实现、运行装配和业务测试按具体实施授权开展。库表操作另行确认。
+已获准实现接口时，在同一批次写入接口、业务实现、运行装配、受影响的调用方和必要测试。直接交付可运行的接口源码及验证结果。承接 TRD 时，按[接口一致性要求](../api-first/SKILL.md#api-consistency)逐项核对实际代码、TRD 和 `api-first.md`，按授权同步受影响的说明。涉及库表操作仍需按具体对象取得授权。将源码位置、验证结果及未决项交还委派方，发现定义问题按[设计变更边界](#implementation-scope)处理。
 
 ## 接手接口与数据设计
 
 按获批 [TRD 中的设计交付清单](../trd-writer/SKILL.md#design-source-delivery)核对实际工作树、用户修改及待应用差异的基线。接口、协议与 PO 字段以复用的现有源码或 api-first 交付的声明为准。按 TRD 核对内部数据结构、DAO 读写行为以及 PO 字段到表列的映射。检查本次涉及的前端、接口、业务和存储之间的实际调用、输入输出和副作用。二进制协议用独立样本核对完整帧。基线与已审版本有出入、设计不全或要改变公共签名时，按[设计变更边界](#implementation-scope)处理。新一轮 TRD 写入或修订须先说明原因、文件和范围并取得同意。
+
+<a id="java-readability"></a>
+## Java 语法与可读性
+
+编写和审查 Java 实现、接口声明、测试及文档示例时，优先使用 JDK 1.8（Java 8）语法，可读性优先于语法糖。普通循环和条件判断能把业务步骤说清楚时，直接用 `for` 和 `if`。避免为缩短代码把筛选、转换和异常处理挤进一条 Stream 链或多层 lambda。只有项目配置支持且确实能让代码更易读时，才选用更新的语法。
 
 <a id="java-method-parameters"></a>
 ## Java 业务方法的参数
@@ -53,7 +77,7 @@ description: 主代理和子代理在写代码、改代码前必须使用本 ski
 
 1. 按[任务格式](../trd-writer/references/planning.md#dsl)验证正式计划。选取依赖已完成、属于本次获批范围的任务，核对文件边界和现有未提交修改，再将任务置为 `doing`。并行时按[记录归并](../develop-work-flow/SKILL.md#collaboration)指定唯一记录者。
 2. 实现本批涉及的业务逻辑、存储操作、前后端调用和必要的运行装配。先核对项目框架版本和已有能力。选用现有接口与服务，保证同一请求的身份读取、校验、查询、转换、写入和外部调用各有明确责任层。需跨事务或因并发重复检查时说明时点和原因，保护幂等及必要清理。
-3. 保持代码清楚可维护。用稳定的业务名称，持续迭代的业务类避免 Mvp、V1 等阶段名。正常路径前先处理无效前提，使用约定的异常或返回值。Java 优先沿用项目直白易读的写法，新语法按真实需要选用。修改已定义字段时同步获准的所有调用方、映射、请求样本及测试。
+3. 保持代码清楚可维护。用稳定的业务名称，持续迭代的业务类避免 Mvp、V1 等阶段名。正常路径前先处理无效前提，使用约定的异常或返回值。Java 写法遵循[语法与可读性约定](#java-readability)。修改已定义字段时同步获准的所有调用方、映射、请求样本及测试。
 4. 按[环境授权](../develop-work-flow/references/authorization.md#environment-authorization)核对测试环境操作组。库表、字段、索引、约束变更以及数据迁移或清理，须先确认具体库表、操作、原因、影响和恢复方式；已有脚本、启动时自动迁移及本地测试库均适用。仅批准环境准备时，不执行其中未获批的数据库动作。
 5. 按 TRD 测试设计和 [RIGHT-BICEP](../e2e-validator/references/verification.md#right-bicep) 将有行为的任务绑定到真实场景测试，按[编码任务的测试证据要求](references/test-evidence.md)记录真实 RED、GREEN 和审查结果。检查实际运行的目标测试、关键调用次数、返回数据及副作用，既有覆盖充分或无行为的任务写明 TDD 例外及替代验证。环境故障、空测试集和静态推断如实记为未验证。
 

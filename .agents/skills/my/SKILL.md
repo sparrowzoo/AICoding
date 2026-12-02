@@ -1,6 +1,6 @@
 ---
 name: my
-description: 多智能体协同——Workflow 脚本驱动的并行任务编排。用法：/my <任务描述>
+description: 用 /my 后接任务描述，或按用户要求通过 Workflow 调度一组任务。召回关键词：多代理协作、多智能体协同、把任务拆给多个 agent、让子代理并行执行、按指定顺序串行执行。支持依次运行，或全部并行完成后汇总结果。
 allowed-tools:
   - Bash
   - Read

@@ -1,13 +1,13 @@
 ---
 name: trd-writer
-description: 编写技术设计和实施计划。召回关键词：写 TRD、出技术方案、评审技术设计、设计数据库表结构、设计 DAO 读写和 PO 映射、把方案拆成实施步骤、梳理任务上下游、按依赖顺序定稿 plan。确定模块调用和数据结构，委托 api-first 设计接口及协议字段，向用户讲解计划和验证办法。
+description: 编写技术设计和实施计划。召回关键词：写 TRD、出技术方案、评审技术设计、设计数据库表结构、设计 DAO 读写和 PO 映射、把方案拆成实施步骤、梳理任务上下游、按依赖顺序定稿 plan。通过 api-first 交付可审阅的接口源码声明，TRD 定稿并获准实施后再编写业务实现。
 ---
 
 # 技术设计与实施计划
 
 用户单独要求“评审技术设计”“review TRD”或复审已有方案时，直接按 [doc-reviewer 的报告要求](../../agents/doc-reviewer/AGENT.md#doc-review-report)只读审查并交付[五项评分](../../agents/doc-reviewer/references/review.md#trd-scoring)。下列编写、定稿和回写步骤在用户授权修订时执行。
 
-技术设计者负责回答“怎样在现有系统中实现并验证已确认的业务行为”。本阶段交付 `technical.md`、涉及变更的设计源码或可审阅的源码差异、`plan.yaml` 及生成的 `plan.md`、`task-status.md`。方案应让实施者能从业务场景找到具体 API 方法、输入输出类型、内部数据结构，以及适用的 DAO 方法和 PO 字段。产品规则有歧义时，列出受影响的场景并请产品阶段澄清。
+技术设计者负责回答“怎样在现有系统中实现并验证已确认的业务行为”。本阶段交付 `technical.md`、涉及接口时与其同目录的 `api-first.md`、按 [api-first 交付方式](../api-first/SKILL.md#design-source-delivery)写入的设计声明、`plan.yaml` 及生成的 `plan.md`、`task-status.md`。方案应让实施者能从业务场景找到具体 API 方法、输入输出类型、内部数据结构，以及适用的 DAO 方法和 PO 字段。产品规则有歧义时，列出受影响的场景并请产品阶段澄清。
 
 ## 输入与授权
 
@@ -34,7 +34,15 @@ description: 编写技术设计和实施计划。召回关键词：写 TRD、出
 <a id="api-first"></a>
 ## 接口先行与设计源码
 
+TRD 必须保留第 6.3 节「接口说明（api-first.md）」。凡有新增、变更或复用的接口，按 [api-first 的接口说明要求](../api-first/SKILL.md#api-first-document)编写同目录的 `api-first.md`，本节按接口编号列出调用场景、具体方法或消息、源码位置及对应文档条目。每个条目附代码声明和调用说明，交付前按 [三方逐项核对要求](../api-first/SKILL.md#api-consistency)确认 TRD、`api-first.md` 与同版代码一致。没有涉及接口时，在本节写明原因。
+
 先核对现有调用方、接口版本与用户最新修改。能满足业务的既有接口直接引用源码，说明复用依据。接口、消息或协议需要新增或变更时，TRD 将场景、调用双方和兼容要求交给 [api-first](../api-first/SKILL.md)，由它设计 API 方法及配套的写入参数（Param）、查询条件（Query）和返回数据（DTO）。项目采用 Controller、Repository、DAO 或 PO 时，由 api-first 按 TRD 的调用与存储设计交付[各层的方法和字段声明](../api-first/SKILL.md#layer-contracts)。TRD 按[声明分工](../api-first/SKILL.md#declaration-owner)指定编写方，将[接口与协议定义](../api-first/SKILL.md#design-source-delivery)纳入同一版方案，核对调用方能否构造请求、识别结果和处理失败。
+
+<a id="trd-implementation-boundary"></a>
+### 契约可先写入源码，业务实现等定稿
+
+- TRD 阶段调用 api-first 交付可审阅的契约。写声明按 [coder 的接口声明规则](../coder/SKILL.md#interface-code)执行；交付源码及允许单列为补丁的情况以 [api-first](../api-first/SKILL.md#design-source-delivery) 为准。
+- 业务方法体、数据库查询或写入实现、外部调用、运行装配和前端接线安排在实施批次。必须先完成 TRD 和实施计划定稿，并取得用户对本版具体实施范围的明确批准，再由 coder 实现。TRD review、API 声明确认和设计校验通过分别记录，各自只确认对应的交付。
 
 <a id="data-structure-design"></a>
 ### 数据结构、DAO 与 PO
@@ -47,7 +55,7 @@ description: 编写技术设计和实施计划。召回关键词：写 TRD、出
 ### 交付可审阅的真实文件
 
 - TRD 按场景汇总 API 和数据结构的交付。每项定位到已有声明、本轮已写入的文件或基于真实文件的拟议差异，覆盖适用的 API、协议类型、内部数据结构、DAO 方法和 PO 映射。需要 Java PO 时先确认基准包和目标模块，其他包名按确认的映射推导。参照 [Java 持久化约定](../coder/references/java-persistence.md)核对 DAO 和 PO，实际编写已定声明的代理必须先使用 [coder 的声明模式](../coder/SKILL.md#interface-code)。外部协议、字段取值等缺少事实时列为待决项。
-- 文档链接每组设计文件或拟议差异及其基线，概述接口用途、调用关系以及源码以外的重要约束。记录用户实际审阅的版本或文件内容摘要，未提交源码同样要可核对。必要类型检查或编译在已有授权范围内完成，如实写已验证与缺失项。用户明确本轮只允许文稿时，将未交付的设计源码列为具体缺口。
+- 6.1 从每个调用场景直接链接目标模块里的方法及所用请求、响应类型，6.2 从实际读写链接 Repository、DAO 和实体字段定义。交付前在当前工作树逐项打开链接，核对声明、基线和调用关系；单列为补丁的项注明选用依据。记录用户实际审阅的版本或文件内容摘要，未提交源码同样要可核对。必要类型检查或编译在已有授权范围内完成，如实写已验证与缺失项。用户明确本轮只允许文稿时，将未交付的设计源码列为具体缺口。
 - 设计源码、正文、接口样例、场景与任务的引用必须对应同一版设计。仅有签名草稿、伪代码或通用字段表时，注明缺什么、影响哪一步，不能交接为实施就绪。用户调整设计后核对上述受影响项并更新版本记录。
 
 <a id="plan-walkthrough"></a>
@@ -63,4 +71,4 @@ description: 编写技术设计和实施计划。召回关键词：写 TRD、出
 
 定稿时由记录者按[计划工具用法](references/planning.md#script-entry)依次运行 `validate`、`render`、`status`、`check --final`。由评审者对照已确认的目标，从首项输入推演到各项验收结果，核对每个上游产出是否足够下游使用。核对模板、调用链、相关源码、实际验证与风险，复杂或高风险设计按当前规则进行必要审查。报告区分自审和独立审查。TRD 评审按 [doc-reviewer 的五项评分规则](../../agents/doc-reviewer/references/review.md#trd-scoring)给分，记录者在本版 TRD 末尾填写实际总分并链接详细报告。
 
-**向用户展示本版完整逐步计划。** 先修正评审发现的业务误解、动作遗漏和顺序错误，再讲解方案、关键取舍、风险和待决项。将讲解位置、本版文档和源码、用户原始答复、获准任务批次记入[交付证据](../e2e-validator/references/verification.md#evidence)，并维护[文末评审状态](../../agents/doc-reviewer/references/review.md#document-review-status)。等用户明确批准对应计划和实施范围后交给 coder。
+**向用户展示本版完整逐步计划。** 先修正评审发现的业务误解、动作遗漏和顺序错误，再讲解方案、关键取舍、风险和待决项。将讲解位置、本版文档和源码、用户原始答复、获准任务批次记入[交付证据](../e2e-validator/references/verification.md#evidence)，并维护[文末评审状态](../../agents/doc-reviewer/references/review.md#document-review-status)。定稿后按[实施边界](#trd-implementation-boundary)取得对应批次授权，再交给 coder。
