@@ -89,8 +89,8 @@ function writeAgentConfig(agent, rules, file) {
   const original = readText(path.join(agent.source, 'AGENT.md'));
   const metadata = original.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const description = metadata?.[1].match(/^description:\s*(.+)$/m)?.[1].trim();
-  if (!description) throw new Error(`缺少审查代理描述：${agent.source}`);
-  const instructions = `开始审查时读取并遵循 ${rules} 的完整规则，从规则文件所在目录解析相对引用。保持只读，审查调用方指定的目标项目。`;
+  if (!description) throw new Error(`缺少代理描述：${agent.source}`);
+  const instructions = `读取并遵循 ${rules} 的完整规则，从规则文件所在目录解析相对引用，按本代理职责执行。`;
   fs.writeFileSync(file, [
     agentEntryMarker,
     `name = ${JSON.stringify(agent.name)}`,
