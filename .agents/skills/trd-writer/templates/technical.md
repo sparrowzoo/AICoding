@@ -55,7 +55,7 @@
 
 ### 代码归属
 
-> 编写提示（交付前删除）：列明本次涉及的模块、已有职责和改动位置。采用 Sparrow 分层且已有 Gateway 时，核对 domain 中的接口和 infrastructure 中的实现，说明本次影响。拟改变现有边界时，说明原因、影响与确认状态。
+> 编写提示（交付前删除）：列明本次涉及的模块、已有职责和改动位置。采用整洁架构分层且已有 Gateway 时，核对 domain 中的接口和 infrastructure 中的实现，说明本次影响。拟改变现有边界时，说明原因、影响与确认状态。
 
 ### 接口实现与运行时调用
 
@@ -73,7 +73,7 @@
 
 ## 6\.1 API 方法与协议字段设计
 
-> 按实际调用场景填写。说明调用双方、API 方法、成功及失败结果，链接 [api-first](../../api-first/SKILL.md#design-source-delivery) 交付的接口签名与配套协议字段定义（写入 Param、查询 Query、返回 DTO，按需选用）。注明复用的源码、本次声明或待应用差异的基线、受影响调用方与实施批次。需要核对 Sparrow 的历史返回结构时参考[返回协议示例](../../api-first/references/response-example.md)。交付前删除本提示。
+> 按实际调用场景填写。说明调用双方、API 方法、成功及失败结果，链接 [api-first](../../api-first/SKILL.md#design-source-delivery) 交付的接口签名与配套协议字段定义（写入 Param、查询 Query、返回 DTO，按需选用）。注明复用的源码、本次声明或待应用差异的基线、受影响调用方与实施批次。需要核对历史返回结构时参考[返回协议示例](../../api-first/references/response-example.md)。交付前删除本提示。
 
 ### 6\.2 数据结构、DAO 方法、PO 与数据库表设计
 

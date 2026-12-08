@@ -1,6 +1,6 @@
 # 接口、数据结构与架构约定
 
-api-first 据此定义接口。TRD 引用接口说明方案，CODER 依据定义实现行为，审查者结合调用方核对结果。先读当前项目的模块、实际调用方、框架版本、既有协议和已确认的变更。以下 Sparrow、Java、Spring 和消息协议的具体约定用于采用相应技术及业务模型的项目。已有明确的不同约定时，列出对调用方和数据的影响并按用户确认处理。
+api-first 据此定义接口。TRD 引用接口说明方案，CODER 依据定义实现行为，审查者结合调用方核对结果。先读当前项目的模块、实际调用方、框架版本、既有协议和已确认的变更。以下 Java、Spring 和消息协议的具体约定用于采用相应技术及业务模型的项目。已有明确的不同约定时，列出对调用方和数据的影响并按用户确认处理。
 
 <a id="solid-interface-design"></a>
 ## 接口职责和依赖方向
@@ -11,7 +11,7 @@ api-first 据此定义接口。TRD 引用接口说明方案，CODER 依据定义
 | 开放扩展 | 在实际需要的扩展点复用框架、发布器和处理器。已有消息分发或模型执行链时，新增业务处理不重复建另一条队列或调度链。 |
 | 保持可替换 | 替换实现后，方向、排序、分页位置、结果内容、异常、空值和副作用含义保持一致。例如读取消息必须返回实际数据，存储失败按约定报错。 |
 | 接口隔离 | 按调用者和职责区分 HTTP 输入与结果、消息、连接资源、业务上下文和持久化对象。服务端已知的身份、固定目标或配置由服务端取得。没有输入的业务动作直接使用无参方法。 |
-| 依赖倒置 | 明确模块编译依赖、运行时调用与装配。使用 Sparrow 整洁架构时，domain 依赖自有业务接口，Repository 实现依赖 dao-api，启动层装配实现。domain 不引入 PO、DAO 或框架执行类型。 |
+| 依赖倒置 | 明确模块编译依赖、运行时调用与装配。使用整洁架构时，domain 依赖自有业务接口，Repository 实现依赖 dao-api，启动层装配实现。domain 不引入 PO、DAO 或框架执行类型。 |
 
 <a id="one-request-per-use-case"></a>
 ### 按调用场景定义请求
@@ -47,10 +47,10 @@ api-first 据此定义接口。TRD 引用接口说明方案，CODER 依据定义
 
 接口方法、路径、协议类型和字段采用易懂且稳定的业务词汇，同一概念统一名称。方法或路径的动作名清楚，例如 `createConversation`、`listConversation`、`create-conversation`，HTTP 方法表达相应副作用。改名时核对旧客户端、已存消息及所有调用方，向 TRD 交代兼容影响。Java 声明和示例执行[对象命名](../../coder/references/java-object-naming.md#java-object-naming)与[类型引用](../../coder/references/java-type-imports.md#java-type-imports)。
 
-<a id="sparrow-controller"></a>
-## Sparrow 与 Spring MVC 的 HTTP 边界
+<a id="http-controller"></a>
+## Spring MVC 的 HTTP 边界
 
 - 使用 Spring MVC 的项目用具体 Controller 类、真实请求映射与绑定注解定义入口，用 OpenAPI 说明动作、参数、Schema、结果和错误。字段在 Schema 中定义一次。Controller 负责格式、必填和对象组装，业务服务负责业务约束。由 ControllerAdvice 统一封装响应时，api-first 阶段即把 Controller 的方法返回类型定为业务 DTO、列表或标量等实际类型。Controller 禁止声明或手动返回 `Result`、`Result<T>`，业务异常交给 Advice 映射。核对接口文档时，Java 签名对照 Controller 声明，HTTP 响应结构和错误示例对照该入口实际使用的 Advice。沿用既有 Advice，协议和 domain 不引入 HTTP/Servlet 执行类型。
-- 使用 Sparrow Passport 和过滤器的项目，业务用例从 `SessionContext.getLoginUser()` 和 `getClientInfo()` 读取可信身份与 ClientInformation。对 Passport 已保证登录的接口，身份来源写为 `SessionContext.getLoginUser()`。认证配置（含模拟登录开关）由 Passport 处理，接口和业务方法直接使用已绑定的用户。需要数值租户 ID 时，按 [common 库复用规则](../../coder/SKILL.md#common-reuse)直接使用 `loginUser.getLongTenantId()` 返回的 `Long`。Controller 不重新解析 token、请求头或散传身份参数，也不另造认证包装；异步任务使用在请求线程取得的可信信息。已有对象缺少必要信息时先确认来源和团队责任。
+- 使用认证过滤器的项目，业务用例从项目公共的会话上下文读取可信身份与客户端信息（如 `getLoginUser()`、`getClientInfo()`）。对框架已保证登录的接口，身份来源写为对应的当前用户读取方法。认证配置（含模拟登录开关）由认证过滤器处理，接口和业务方法直接使用已绑定的用户。需要数值租户 ID 时，按 [common 库复用规则](../../coder/SKILL.md#common-reuse)直接使用登录对象上返回数值租户 ID 的方法。Controller 不重新解析 token、请求头或散传身份参数，也不另造认证包装；异步任务使用在请求线程取得的可信信息。已有对象缺少必要信息时先确认来源和团队责任。
 - 路径中的业务 ID 可与绑定后的请求体组装，核对路径与请求体是否冲突。按既有请求绑定约定接收相应 Param 或 Query，不重复解析 JSON。设计阶段列明受影响的前端、服务与测试，核对调用约定和身份来源。进入获批的实施批次后，由编码者同步调用方并验证统一响应和错误处理。
-- 使用 Sparrow 的业务断言、错误枚举和统一异常处理时，核对实际版本的条件方向、模块分类及错误码规则。对约定的 `Asserts.isTrue(condition, errorSupport)`，条件为 true 时抛 `BusinessException`，由既有 Advice 映射。错误枚举实现项目的 ErrorSupport，末尾两位按自然顺序，HTTP 状态和业务码分别维护。
+- 使用项目公共的业务断言、错误枚举和统一异常处理时，核对实际版本的条件方向、模块分类及错误码规则。对约定的 `Asserts.isTrue(condition, errorSupport)`，条件为 true 时抛业务异常，由既有 Advice 映射。错误枚举实现项目的 ErrorSupport，末尾两位按自然顺序，HTTP 状态和业务码分别维护。

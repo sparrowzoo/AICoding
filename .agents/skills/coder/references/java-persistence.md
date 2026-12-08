@@ -1,6 +1,6 @@
 # Java 实体、存储接口与数据转换
 
-这些约定用于采用相应 Java/Sparrow 分层、公共持久化基类、转换器、主键或 MyBatis-Plus 的项目。设计和实现都先核对实际代码、依赖版本、数据库字段、映射注解以及用户已确认的项目约定。未采用某项组件的项目沿用自身架构，已有契约有差异时先说明影响。在 TRD 里设计数据或生成待审 DDL，不表示已经批准执行数据库变更。
+这些约定用于采用相应 Java 分层、公共持久化基类、转换器、主键或 MyBatis-Plus 的项目。设计和实现都先核对实际代码、依赖版本、数据库字段、映射注解以及用户已确认的项目约定。未采用某项组件的项目沿用自身架构，已有契约有差异时先说明影响。在 TRD 里设计数据或生成待审 DDL，不表示已经批准执行数据库变更。
 
 <a id="entity-lombok-po"></a>
 ## 实体与数据结构
@@ -27,7 +27,7 @@
 <a id="repository-converter"></a>
 ## Repository 和 Converter
 
-- 采用 Sparrow 整洁架构时，domain 的 Repository 接口使用业务类型或稳定协议；infrastructure 的 Repository 实现调用 DAO 和对应实体的 Converter，检查读写结果和转换存储异常。转换逻辑在实体所归属的 `infrastructure.converter` 中集中维护。复用已有转换器，避免在 Repository、Service 或 Controller 内逐字段复制、循环映射集合或借序列化中转。无需转换时复用原类型。
+- 采用整洁架构分层时，domain 的 Repository 接口使用业务类型或稳定协议；infrastructure 的 Repository 实现调用 DAO 和对应实体的 Converter，检查读写结果和转换存储异常。转换逻辑在实体所归属的 `infrastructure.converter` 中集中维护。复用已有转换器，避免在 Repository、Service 或 Controller 内逐字段复制、循环映射集合或借序列化中转。无需转换时复用原类型。
 - Converter 负责 `param2po`、`po2dto` 等映射，保留字段、空值、集合顺序、分页总数、标识精度与时间单位。读取时按需复用项目的 BeanCopier，异名异型字段显式映射。转换器不访问 DAO 或作授权决策；服务端决定可信归属和业务状态。
 - 项目已有 POInitUtils 时，创建或初始化 PO 的写入转换在复制业务字段后使用 `POInitUtils.init(...)` 绑定当前 LoginUser 和审计信息。核对工具实际职责、DAO 更新列及历史数据，保护创建人、创建时间及不可变归属。转 DTO 或查询条件时无须初始化 PO。测试验证真实字段及查询范围。
 

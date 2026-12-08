@@ -32,7 +32,7 @@ description: 用于设计、直接落地或审查 HTTP、RPC、事件和跨模�
 2. 在项目使用的定义中写清方法或事件、身份与权限来源、输入、成功结果、失败结果及可观察的副作用。字段给出业务含义、类型、可空与缺省值；标识来源、单位、分页次序、幂等或重试等只写与本次调用相关的约定。异步接口分别说明收到请求、处理完成和处理失败如何被观察。
 3. 对照一个成功场景和适用的失败或历史数据场景，核对调用方能否构造请求、区分结果，旧调用方能否继续工作。公共行为发生变化时，说明兼容办法、受影响方和待决定事项。业务规则有分歧交给 PRD，跨模块职责、存储方案或实施顺序需调整时交给 TRD。
 
-通过用户级软链接调用时，从本文件的真实位置解析相对引用。读取[接口、数据结构与框架约定](references/engineering-contracts.md)。编写 Java 接口声明和文档示例时遵守 [coder 的 Java 语法与可读性约定](../coder/SKILL.md#java-readability)。写 Java 声明时读取 [Java 协议分包](references/java-protocol-layout.md)，采用 CODER 的[对象命名](../coder/references/java-object-naming.md)和[类型引用](../coder/references/java-type-imports.md)规则。Sparrow HTTP 项目可对照[返回协议示例](references/response-example.md)核对已有类型。
+通过用户级软链接调用时，从本文件的真实位置解析相对引用。读取[接口、数据结构与框架约定](references/engineering-contracts.md)。编写 Java 接口声明和文档示例时遵守 [coder 的 Java 语法与可读性约定](../coder/SKILL.md#java-readability)。写 Java 声明时读取 [Java 协议分包](references/java-protocol-layout.md)，采用 CODER 的[对象命名](../coder/references/java-object-naming.md)和[类型引用](../coder/references/java-type-imports.md)规则。HTTP 项目可对照[返回协议示例](references/response-example.md)核对已有类型。
 
 <a id="layer-contracts"></a>
 ## Controller、Repository、DAO 接口与 PO 字段怎么定义
@@ -41,8 +41,8 @@ description: 用于设计、直接落地或审查 HTTP、RPC、事件和跨模�
 
 | 对象 | 需要交付的定义 |
 | --- | --- |
-| Controller（HTTP 入口） | 列出 HTTP 方法和路径、处理方法签名，以及路径、查询、请求头和请求体各自绑定到哪个参数或协议字段。说明调用哪个用例、身份从哪里取得、成功响应和失败状态如何返回。由 ControllerAdvice 统一处理响应时，Controller 方法直接返回业务类型，禁止声明或手动返回 `Result`、`Result<T>`。在 TRD 和 `api-first.md` 中按源码写方法签名，另按 [Advice 的处理规则](references/engineering-contracts.md#sparrow-controller)说明客户端收到的成功响应和错误。 |
-| Repository（面向业务的读写接口） | 从用例调用方出发，定义每个业务方法的签名、业务入参、返回类型，以及未找到、冲突或存储失败时调用方会得到什么。采用 Sparrow 分层时，接口归 domain，infrastructure 中的实现负责调用 DAO 和转换数据；业务签名使用领域类型或稳定协议类型。 |
+| Controller（HTTP 入口） | 列出 HTTP 方法和路径、处理方法签名，以及路径、查询、请求头和请求体各自绑定到哪个参数或协议字段。说明调用哪个用例、身份从哪里取得、成功响应和失败状态如何返回。由 ControllerAdvice 统一处理响应时，Controller 方法直接返回业务类型，禁止声明或手动返回 `Result`、`Result<T>`。在 TRD 和 `api-first.md` 中按源码写方法签名，另按 [Advice 的处理规则](references/engineering-contracts.md#http-controller)说明客户端收到的成功响应和错误。 |
+| Repository（面向业务的读写接口） | 从用例调用方出发，定义每个业务方法的签名、业务入参、返回类型，以及未找到、冲突或存储失败时调用方会得到什么。采用整洁架构分层时，接口归 domain，infrastructure 中的实现负责调用 DAO 和转换数据；业务签名使用领域类型或稳定协议类型。 |
 | DAO（数据访问接口） | 从 Repository 实现实际需要的读写动作出发，给出 DAO 方法签名。查询指明存储查询类型、筛选条件、排序、分页和空结果；写入指明接收的 PO 或更新参数、匹配条件，以及返回主键或受影响行数的含义。已有基类方法可用时，引用具体方法和它在本实体上对应的类型。 |
 | PO（持久化对象） | 交付 DAO 实际读写的类型声明，标明对应表、主键及其生成方式。字段逐项对应对象属性和表列，注明语言类型、存储类型、可空性、默认值，继承字段引用基类。指出哪些字段要转换为业务对象或 DTO，谁负责转换，特别说明名称、类型或单位的差异。 |
 

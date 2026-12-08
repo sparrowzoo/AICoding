@@ -1,7 +1,7 @@
 # AI Coding 维护约定
 
 - 每条执行规则由负责该项工作的 skill 或审查代理维护。跨职责时，调用方在需要这项能力的步骤直接链接负责方。模板随产出它的 skill 维护。
-- [工作流](.agents/skills/develop-work-flow/SKILL.md)负责选择阶段、安排交接和确认范围。[PRD](.agents/skills/prd-writer/SKILL.md)负责业务规则与验收场景。[TRD](.agents/skills/trd-writer/SKILL.md)负责概要设计、API 与数据结构设计、数据库设计和逐步计划。新增或变更的 API 由 [api-first](.agents/skills/api-first/SKILL.md#layer-contracts) 设计，按场景交付 Controller、Repository、DAO 的接口方法、所用协议类型（Param、Query、DTO）及 PO 的字段声明。TRD 确定数据读写语义、字段及表列映射，并引用同一份声明。主代理和子代理写代码前必须先读取并使用 [coder](.agents/skills/coder/SKILL.md)，严格按其适用规范和本批授权实现、测试和修正代码，[e2e-validator](.agents/skills/e2e-validator/SKILL.md)负责独立验收。
+- [工作流](.agents/skills/develop-work-flow/SKILL.md)负责选择阶段、安排交接和确认范围。[PRD](.agents/skills/prd-writer/SKILL.md)负责业务规则与验收场景。[TRD](.agents/skills/trd-writer/SKILL.md)负责概要设计、API 与数据结构设计、数据库设计和逐步计划。新增或变更的 API 由 [api-first](.agents/skills/api-first/SKILL.md#layer-contracts) 设计，按场景交付 Controller、Repository、DAO 的接口方法、所用协议类型（Param、Query、DTO）及 PO 的字段声明。TRD 确定数据读写语义、字段及表列映射，并引用同一份声明。编码实施由主代理委派 [coder 子代理](.agents/agents/coder/AGENT.md)，附本批任务、TRD 段落、接口契约、文件边界和验证命令；子代理读取 [coder 规则](.agents/skills/coder/SKILL.md) 适用章节、本批 TRD 与 plan 任务、契约及范围内源码，实现、测试和修正代码，不回溯证据链，[e2e-validator](.agents/skills/e2e-validator/SKILL.md)负责独立验收。
 - 文档编写与审查按负责 skill 的模板，核对格式、章节、业务逻辑及已确认决定是否同步到正文。详见[文档质量要求](.agents/agents/doc-reviewer/references/document-quality.md)与[文档审查职责](.agents/agents/doc-reviewer/AGENT.md)。
 - 执行技能时按需读取技能包内规则及目标项目的需求、代码、测试与证据。`design-docs/workflow.md` 说明维护入口，`design-docs/AI Coding 设计说明.md` 解释架构与工具边界。两者仅供维护者查阅。
 - 所有文档直接描述当前完整方案，读者无需了解先前的设计、版本对比或迁移过程。公开示例使用 `${user.home}` 等通用占位符，Shell 中使用 `${HOME}`，不包含个人用户名或机器路径。

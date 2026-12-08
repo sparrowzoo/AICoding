@@ -1,8 +1,8 @@
-# Sparrow 接口返回协议示例
+# HTTP 统一返回协议示例
 
 例如保存订单后，Controller 方法直接返回订单主键 `Long`。在使用下列协议的项目中，ControllerAdvice 统一封装一次，客户端从响应的 `data` 字段读取主键。`api-first.md` 的方法声明保留 `Long`，HTTP 响应说明记录封装后的字段。
 
-下例展示历史项目中 Sparrow 用于 HTTP 响应的 `Result<T>` 结构。具体项目先核对框架版本和现有返回类型。下方 `fail` 等方法体省略，仅用于阅读已有字段含义。
+下例展示历史项目中用于 HTTP 响应的 `Result<T>` 结构。具体项目先核对框架版本和现有返回类型。下方 `fail` 等方法体省略，仅用于阅读已有字段含义。
 
 接口返回协议基类
 ```java
@@ -23,10 +23,10 @@
  * limitations under the License.
  */
 
-package com.sparrow.protocol;
+package com.example.protocol;
 
-import com.sparrow.protocol.constant.Constant;
-import com.sparrow.protocol.constant.SparrowError;
+import com.example.protocol.constant.Constant;
+import com.example.protocol.constant.ExampleError;
 import lombok.Data;
 
 import java.util.Map;

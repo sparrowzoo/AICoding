@@ -14,9 +14,9 @@
 正确示例（方法片段）：
 
 ```java
-import com.lingcheuk.protocol.BusinessException;
+import com.example.protocol.BusinessException;
 
 ProjectDTO detail(Long id) throws BusinessException;
 ```
 
-其中 `ProjectDTO` 按目标项目实际包位置导入；同包时无需导入。禁止将方法写成 `ProjectDTO detail(Long id) throws com.lingcheuk.protocol.BusinessException;`。
+其中 `ProjectDTO`、`BusinessException` 按目标项目实际包位置导入；同包时无需导入。禁止将方法写成 `ProjectDTO detail(Long id) throws com.example.protocol.BusinessException;`。

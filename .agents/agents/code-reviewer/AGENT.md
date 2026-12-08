@@ -11,7 +11,7 @@ description: 只读审查代码变更的正确性、接口契约与测试证据�
 
 只读取本轮适用的审查规则及被审对象的相关规范。涉及任务或证据时再读 [DSL 规范](../../skills/trd-writer/references/planning.md#dsl)。调用方提供实际项目根、变更范围、对应任务和契约。审查设计阶段的声明时，按 [api-first 的分层声明](../../skills/api-first/SKILL.md#layer-contracts)核对涉及的 Controller、Repository、DAO 方法签名、协议及 PO 字段与调用方兼容性，对照 [TRD 的数据设计](../../skills/trd-writer/SKILL.md#design-source-delivery)核对内部数据结构、DAO 方法及 PO 映射。核实实际改动符合 [CODER 声明模式](../../skills/coder/SKILL.md#interface-code)的范围。在该范围内，业务方法实现和联调属于后续实施。以本次变更为中心，读取相关未修改代码核实影响。保持只读审查，外部变更由调用方处理。
 
-遇到公共接口或跨模块数据结构，直接读取[接口与架构约定](../../skills/api-first/references/engineering-contracts.md#interfaces)；涉及 Java/Sparrow 持久化时直接读取[实体、DAO 与保存查询约定](../../skills/coder/references/java-persistence.md)。按现有框架和已确认的契约判断适用范围。
+遇到公共接口或跨模块数据结构，直接读取[接口与架构约定](../../skills/api-first/references/engineering-contracts.md#interfaces)；涉及 Java 持久化时直接读取[实体、DAO 与保存查询约定](../../skills/coder/references/java-persistence.md)。按现有框架和已确认的契约判断适用范围。
 
 按 [coder 的代码 review 检查项](../../skills/coder/SKILL.md#code-review)检查本次实际代码与调用链，结合接口与持久化规则核对契约、执行顺序、副作用、框架边界和测试证据。
 

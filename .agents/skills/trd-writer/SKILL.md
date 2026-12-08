@@ -63,6 +63,15 @@ TRD 必须保留第 6.3 节「接口说明（api-first.md）」。凡有新增�
 
 先在 `plan.yaml` 的 `understanding` 用自己的话写清谁遇到了什么问题、本轮要做到哪一步、怎样看出目标已经达到。再按实际依赖拆分任务。生成的 `plan.md` 先展示这段理解，再逐项展示任务。每一步用任务编号和业务名称开头。
 
+<a id="implementation-batch"></a>
+### 拆分任务以批次为单位
+
+把本轮任务按**批次**组织，批次是实施与授权的最小单位：
+
+- 一个批次 = 依赖闭合、能一起编译并通过目标测试的一组任务，对应一次 [coder 子代理](../../agents/coder/AGENT.md) 派发和一次独立编译验证。一个接口的「声明 + 实现 + 接线 + 调用方 + 测试」、或一次「迁移 + 受影响代码」，归入同一批次。
+- 批次边界在拆分任务时确定，实施时不再临时发明。任务前置要么在前一批次已完成，要么与使用方同批次闭环；不得把有依赖的任务拆到两个批次还指望各自独立编译。
+- 讲解计划时逐批次说明边界：涉及哪些文件、能否独立编译、验证命令是什么。用户按批次批准实施，一次批准一个批次。
+
 - **业务目的和做法。** 标题写明这一步要达成的结果，在 `design` 引用的 TRD 段落中说明它支持哪个业务动作、具体做法及判断做对的依据。
 - **上下游。** 每项任务的 `handoff` 说明开工需要谁提供的什么结果、这一步产出什么、交给哪个后续任务做什么。没有前置任务时写实际起点，没有后续任务时写谁能验收什么结果。多个前置分别说明，可并行的工作指出为何能独立开始。
 - **定稿顺序。** 将 `plan.yaml` 中的任务逐项排好，所有前置都在使用其结果的任务之前。新计划先排顺序再连续编号，已有任务保留原编号。可并行任务也按选定的展示次序列出，只在有真实依赖时填写 `depends_on`。
@@ -71,4 +80,4 @@ TRD 必须保留第 6.3 节「接口说明（api-first.md）」。凡有新增�
 
 定稿时由记录者按[计划工具用法](references/planning.md#script-entry)依次运行 `validate`、`render`、`status`、`check --final`。由评审者对照已确认的目标，从首项输入推演到各项验收结果，核对每个上游产出是否足够下游使用。核对模板、调用链、相关源码、实际验证与风险，复杂或高风险设计按当前规则进行必要审查。报告区分自审和独立审查。TRD 评审按 [doc-reviewer 的五项评分规则](../../agents/doc-reviewer/references/review.md#trd-scoring)给分，记录者在本版 TRD 末尾填写实际总分并链接详细报告。
 
-**向用户展示本版完整逐步计划。** 先修正评审发现的业务误解、动作遗漏和顺序错误，再讲解方案、关键取舍、风险和待决项。将讲解位置、本版文档和源码、用户原始答复、获准任务批次记入[交付证据](../e2e-validator/references/verification.md#evidence)，并维护[文末评审状态](../../agents/doc-reviewer/references/review.md#document-review-status)。定稿后按[实施边界](#trd-implementation-boundary)取得对应批次授权，再交给 coder。
+**向用户展示本版完整逐步计划。** 先修正评审发现的业务误解、动作遗漏和顺序错误，再讲解方案、关键取舍、风险和待决项。将讲解位置、本版文档和源码、用户原始答复、获准任务批次记入[交付证据](../e2e-validator/references/verification.md#evidence)，并维护[文末评审状态](../../agents/doc-reviewer/references/review.md#document-review-status)。定稿后按[实施边界](#trd-implementation-boundary)取得对应[批次](#implementation-batch)授权，再交给 [coder 子代理](../../agents/coder/AGENT.md)。

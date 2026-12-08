@@ -23,11 +23,11 @@ description: 主代理和子代理在写代码、改代码前必须使用本 ski
 
 实现功能时，先查项目当前依赖的 common 库、公共协议类型和已有调用方式。common 库是可信的公共实现。已有方法覆盖需求时直接调用，按其约定使用返回值、校验结果和异常。业务代码不得重复实现同一逻辑，也不得自行加严校验、添加兜底、改写异常或扩展公共方法的行为。确有缺口时，指出现有方法缺少什么，仅实现需求已明确且获准的部分。审查新增工具方法或包装层时，同样检查能否直接复用 common。
 
-例如，认证入口已取得登录用户，且业务约定租户 ID 可用 `Long` 表示时，直接调用 `loginUser.getLongTenantId()`。该方法只做类型转换，无需先校验格式或将转换失败包装成业务异常。使用字符串租户 ID 的业务直接读取 `loginUser.getTenantId()`。在 Passport 已保证登录的入口，业务代码直接用 `SessionContext.getLoginUser()` 读取当前用户。模拟登录配置由 Passport 的认证过滤器处理，业务层不要为判断登录而注入 `Environment`、读取 `lingcheuk.authc.mock-login-user`，或另写 `requireLoginUser(environment)` 重复认证。业务用例继续检查当前用户对目标租户、资源和操作的权限。
+例如，认证入口已取得登录用户，且业务约定租户 ID 可用 `Long` 表示时，直接调用登录对象上返回数值租户 ID 的方法（如 `getLongTenantId()`）；该方法只做类型转换，无需先校验格式或将转换失败包装成业务异常。使用字符串租户 ID 的业务直接读取对应的字符串取值方法。在框架已保证登录的入口，业务代码直接用项目公共库的当前用户读取方法取得登录用户。模拟登录由认证过滤器处理，业务层不要为判断登录而注入 `Environment`、读取模拟登录开关，或另写重复的认证逻辑。业务用例继续检查当前用户对目标租户、资源和操作的权限。
 
-Java 业务校验统一使用项目公共库的 `Assert.isTrue` 抛出业务异常。先核对实际类名、重载和触发条件。例如，LingCheuk 的实现是 `com.lingcheuk.exception.Asserts.isTrue`，失败条件为 `true` 时抛出 `BusinessException`。原先用 `if` 判断后直接抛异常的地方，把失败条件直接传给断言，如 `Asserts.isTrue(tagSaveParam == null || tagSaveParam.sourceType() == null, BasicError.INVALID_INPUT);`。保留判空和短路求值顺序、原错误码及错误参数，确保正常输入仍能继续执行。
+Java 业务校验统一使用项目公共库的断言方法（如 `Asserts.isTrue`）抛出业务异常。先核对实际类名、重载和触发条件（条件为真时抛出的业务异常类型、错误枚举的实现以目标项目为准）。原先用 `if` 判断后直接抛异常的地方，把失败条件直接传给断言，如 `Asserts.isTrue(param == null || param.sourceType() == null, ErrorCode.INVALID_INPUT);`。保留判空和短路求值顺序、原错误码及错误参数，确保正常输入仍能继续执行。
 
-魔法变量统一在项目约定的常量定义处管理。遇到业务上限、状态值、协议标记或分隔符，先查已有定义；含义和单位一致时直接引用，缺少时在对应定义处按用途命名，再由业务代码引用。不要在调用处硬编码或另建局部常量。例如，LingCheuk 的公共符号定义在 `com.lingcheuk.protocol.constant.magic.Symbol`，逗号分隔符用 `Symbol.COMMA`。业务上限按约束对象和单位命名，即使取值相同，可独立调整的上限也各自定义。
+魔法变量统一在项目约定的常量定义处管理。遇到业务上限、状态值、协议标记或分隔符，先查已有定义；含义和单位一致时直接引用，缺少时在对应定义处按用途命名，再由业务代码引用。不要在调用处硬编码或另建局部常量。例如，项目的公共符号定义在协议常量类（如 `Symbol`）里，逗号分隔符用对应的 `COMMA` 常量。业务上限按约束对象和单位命名，即使取值相同，可独立调整的上限也各自定义。
 
 <a id="database-queries"></a>
 ## 数据库查询
@@ -35,6 +35,7 @@ Java 业务校验统一使用项目公共库的 `Assert.isTrue` 抛出业务异�
 - 禁止使用 JOIN，包括同一张表起两个别名的自连接。需要关联数据时，先查主表，收集并去重关联键，再按键批量查询、在应用层组装。确实必须使用 JOIN 时，先向用户说明涉及的查询、单表方案无法满足的原因和影响，得到用户对本次例外的明确同意后才可使用。
 - 每次查询一次取齐本次操作需要的字段，复用已经查到或新增时返回的 ID、文本等值。例如保存标签时，查询命中就沿用返回的 ID 和规范文本；新增成功就沿用生成的 ID 和已确定的规范文本。处理一组记录时，按需批量查询缺少的数据，避免重复读取同一条记录或在循环中逐条查库。并发冲突需要重新读取时，核实并读取最终生效的值。
 
+<a id="start-rules"></a>
 ## 开始条件与规则入口
 
 通过用户级软链接调用时，按本文件的真实位置查找规则。新任务先按[执行方式确认](../develop-work-flow/references/authorization.md#execution-choice)核对用户选择。按正式计划实施时，读取本需求的产品规则或已确认技术目标、TRD、设计源码、`plan.yaml` 及对应场景。在 `evidence.md` 中核对[完整计划的展示记录](../trd-writer/SKILL.md#plan-walkthrough)、设计文件版本、用户答复和本批获准任务。轻量技术布局从 TRD 读取设计、规则和内嵌场景；已存在的产品规则以确认的 PRD 为准。任务按[阶段授权](../develop-work-flow/references/authorization.md#stage-authorization)、[存量确认](../trd-writer/references/design-decisions.md#existing-confirmation)与[迭代承接](../trd-writer/references/planning.md#iteration)执行。
@@ -44,9 +45,10 @@ Java 业务校验统一使用项目公共库的 `Assert.isTrue` 抛出业务异�
 | 公共接口、跨模块调用和消息 | 核对沿用的接口和协议源码。新增或变更时，读取 [api-first](../api-first/SKILL.md) 交付的定义及影响，对照实际调用方实现 |
 | 项目自有 Java 业务方法，包括模块内部方法 | [方法参数](#java-method-parameters) |
 | Java 声明或协议源码 | [类型与 import](references/java-type-imports.md#java-type-imports)、[对象命名](references/java-object-naming.md#java-object-naming)（声明类型仅首字母小写，例如 `CampaignDAO campaignDAO`）、[协议分包](../api-first/references/java-protocol-layout.md#protocol-package-layout) |
-| Spring MVC 或 Sparrow HTTP 接入 | [Controller、认证及统一响应](../api-first/references/engineering-contracts.md#sparrow-controller) |
+| Spring MVC 或项目采用的 HTTP 接入 | [Controller、认证及统一响应](../api-first/references/engineering-contracts.md#http-controller) |
 | 框架复用、失败重试、异步身份、连接和历史状态 | [实现与审查规则](references/implementation-boundaries.md) |
 | Java 实体、DAO、保存、分页及对象转换 | [Java 持久化约定](references/java-persistence.md)，按实际改动读取相应章节 |
+| React/Next.js 前端页面、组件与表单 | [前端实现](#frontend-implementation)；从 Java 类生成表单时用 [java-react-form](../java-react-form/SKILL.md) |
 
 单独进行代码 review 时从本页的[代码审查](#code-review)进入。用户选择不走正式计划的已授权简单修改，按实际改动读取上述规则、核实影响、执行验证并交付事实；复杂新功能或存量变更仍需先评估具体方案与实施范围。新建或切换分支适用[分支规则](../develop-work-flow/references/authorization.md#requirement-branch)。
 
@@ -66,13 +68,23 @@ Java 业务校验统一使用项目公共库的 `Assert.isTrue` 抛出业务异�
 <a id="java-readability"></a>
 ## Java 语法与可读性
 
-编写和审查 Java 实现、接口声明、测试及文档示例时，优先使用 JDK 1.8（Java 8）语法，可读性优先于语法糖。普通循环和条件判断能把业务步骤说清楚时，直接用 `for` 和 `if`。避免为缩短代码把筛选、转换和异常处理挤进一条 Stream 链或多层 lambda。只有项目配置支持且确实能让代码更易读时，才选用更新的语法。
+编写和审查 Java 实现、接口声明、测试及文档示例时，优先使用 JDK 1.8（Java 8）语法，可读性优先于语法糖。普通循环和条件判断能把业务步骤说清楚时，直接用 `for` 和 `if`，少用 `?:` 三元表达式——有多个分支或含副作用时用 `if`/`switch` 显式写清，只有单一简单取值且一眼可读时才用 `?:`。避免为缩短代码把筛选、转换和异常处理挤进一条 Stream 链或多层 lambda。只有项目配置支持且确实能让代码更易读时，才选用更新的语法。
 
 <a id="java-method-parameters"></a>
 ## Java 业务方法的参数
 
 项目自有 Java 业务方法最多接收三个参数，公开方法和私有方法均适用。优先复用职责匹配的现有类型，确需组合时按业务意图组织参数。框架覆写签名、装配构造器和既有数据载体构造器沿用原约定。如果满足此规则需要改变已确认的接口或数据结构，先按[设计变更边界](#implementation-scope)报告。
 
+<a id="frontend-implementation"></a>
+## React/Next.js 前端实现
+
+前端采用 React + Next.js 脚手架。优先复用 common 包里已有的通用组件与校验、翻译设施，业务页面不改动 common 代码；确有缺口时先确认如何扩展，不在页面内重复造组件。
+
+- 组件和表单按单一职责拆分：一个组件只负责输入、展示或编辑回填中的一件事，保存通过 `onSubmit` 交回调用页面，避免一个组件同时承担列表、查询、校验和保存。
+- 后端接口、协议字段或语义变化时，同批同步修改前端调用、TypeScript 类型、字段映射与测试，不留过期前端。
+- 可读性优先于语法糖（与 [Java 语法与可读性](#java-readability) 同理）：能用 `if`/`switch` 说清的分支不用 `?:` 或嵌套链式。
+
+<a id="batch-execution"></a>
 ## 实施一个批次
 
 1. 按[任务格式](../trd-writer/references/planning.md#dsl)验证正式计划。选取依赖已完成、属于本次获批范围的任务，核对文件边界和现有未提交修改，再将任务置为 `doing`。并行时按[记录归并](../develop-work-flow/SKILL.md#collaboration)指定唯一记录者。
